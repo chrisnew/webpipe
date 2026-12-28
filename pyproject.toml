@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE", "src/webpipe/web/vendor/LICENSE"]
 authors = [{ name = "Christian R", email = "github@chrisnew.de" }]
 requires-python = ">=3.11"
-dependencies = ["websockets>=13"]
+dependencies = ["websockets>=17.4"]
 classifiers = [
     "Environment :: Console",
     "Environment :: Web Environment",
@@ -30,7 +30,7 @@ Homepage = "https://github.com/chrisnew/webpipe"
 Changelog = "https://github.com/chrisnew/webpipe/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff"]
+dev = ["pytest>=9.0.3", "ruff"]
 
 [tool.hatch.version]
 path = "src/webpipe/cli.py"

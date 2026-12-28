@@ -7,3 +7,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]

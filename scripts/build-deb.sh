@@ -2,10 +2,13 @@
 # Build dist/webpipe_VERSION_all.deb. Needs only dpkg-deb.
 set -eu
 cd "$(dirname "$0")/.."
-version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/webpipe/cli.py)
-[ -n "$version" ]
-SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || date +%s)}
+version=$(scripts/version.sh)
+SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)} || {
+    echo "Not a git checkout, so set SOURCE_DATE_EPOCH" >&2
+    exit 1
+}
 export SOURCE_DATE_EPOCH
+[ ! -L dist ] || { echo "dist is a symlink" >&2; exit 1; }
 
 umask 022
 root=$(mktemp -d)
@@ -27,13 +30,16 @@ find "$app/web" -type f -exec chmod 644 {} +
 } > "$doc/copyright"
 gzip -9n < CHANGELOG.md > "$doc/changelog.gz"
 
+# Not du, which depends on the file system.
+size=$(find "$root/usr" -type f -printf '%s\n' | awk '{ kb += int(($1 + 1023) / 1024) } END { print kb }')
+
 cat > "$root/DEBIAN/control" <<EOF
 Package: webpipe
 Version: $version
 Architecture: all
 Maintainer: Christian R <github@chrisnew.de>
-Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: python3 (>= 3.11), python3-websockets (>= 13)
+Installed-Size: $size
+Depends: python3 (>= 3.11), python3-websockets (>= 15)
 Recommends: xdg-utils
 Section: utils
 Priority: optional
@@ -42,4 +48,5 @@ Description: show piped output live in the browser
  Serves whatever is piped into it as a web page with a terminal emulator,
  with colours, scrollback and search, to any number of browsers at once.
 EOF
-dpkg-deb --root-owner-group --build "$root" "dist/webpipe_${version}_all.deb"
+find "$root" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+dpkg-deb --root-owner-group -Zxz -z6 --threads-max=1 --build "$root" "dist/webpipe_${version}_all.deb"
