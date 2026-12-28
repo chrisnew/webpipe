@@ -1,0 +1,8 @@
+# For CI. Update dev.txt with:
+#   uv pip compile --universal --generate-hashes requirements/dev.in -o requirements/dev.txt
+build
+hatchling
+editables
+pytest>=9.0.3
+ruff
+websockets>=17.4

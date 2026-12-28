@@ -54,6 +54,16 @@ const DARK = palette("#1e1e2e", "#cdd6f4", "#45598a",
   ["585b70", "f38ba8", "a6e3a1", "f9e2af", "89b4fa", "f5c2e7", "94e2d5", "a6adc8"]);
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
+// The text of a link can hide where it leads to, so show that before going there.
+function openLink(event, uri) {
+  let url;
+  try { url = new URL(uri); } catch { return; }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  if (confirm(`Open this link on ${url.host}?\n\n${url.href}`)) {
+    window.open(url.href, "_blank", "noopener,noreferrer");
+  }
+}
+
 const term = new Terminal({
   allowProposedApi: true,       // needed by the search highlights and unicode11
   convertEol: true,             // a pipe has bare newlines
@@ -61,6 +71,7 @@ const term = new Terminal({
   disableStdin: true,
   fontFamily: '"Fira Code", ui-monospace, monospace',
   fontSize: 13,
+  linkHandler: { activate: openLink },
   scrollback: 50000,
   theme: dark.matches ? DARK : LIGHT,
 });
@@ -68,7 +79,7 @@ const fit = new FitAddon.FitAddon();
 const search = new SearchAddon.SearchAddon();
 term.loadAddon(fit);
 term.loadAddon(search);
-term.loadAddon(new WebLinksAddon.WebLinksAddon());
+term.loadAddon(new WebLinksAddon.WebLinksAddon(openLink));
 term.loadAddon(new Unicode11Addon.Unicode11Addon());
 term.unicode.activeVersion = "11";
 term.open($("terminal"));
@@ -101,12 +112,21 @@ function setOffset(value) {
   $("size").textContent = formatSize(offset);
 }
 
+// Undo what the stream may have done to the terminal: end an unfinished sequence,
+// reset colors, mouse reporting (which prevents selecting text) and newline mode.
+const UNDO = "\x18\x1b]104\x07\x1b]110\x07\x1b]111\x07\x1b]112\x07" +
+  "\x1b[?1000;1006;2026l\x1b[20h";
+// Also leave the alternate screen, but keep the text. That restores the cursor,
+// so save it first, or it would jump to the top if this is the normal screen.
+const SOFT_RESET = `${UNDO}\x1b[!p\x1b7\x1b[?1049l\x1b[!p`;
+const FULL_RESET = `${UNDO}\x1bc`;
+
 const notice = (text) => term.write(`\x1b[0m\r\n\x1b[2m── ${text} ──\x1b[0m\r\n`);
 
 function onControl(message) {
   if (message.type === "hello") {
     if (session !== null && session !== message.session) {
-      term.write("\x1b[?1049l");
+      term.write(SOFT_RESET);
       notice("new run");
     }
     session = message.session;
@@ -167,7 +187,7 @@ connect();
 const atBottom = () => term.buffer.active.viewportY >= term.buffer.active.baseY;
 term.onRender(() => { $("follow").hidden = atBottom(); });
 $("follow").onclick = () => { term.scrollToBottom(); term.focus(); };
-$("clear").onclick = () => { term.clear(); term.focus(); };
+$("clear").onclick = () => { term.write(FULL_RESET); term.focus(); };
 
 // --- search -----------------------------------------------------------------
 
