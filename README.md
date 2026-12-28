@@ -3,6 +3,8 @@
 Show piped output live in the browser, in a real terminal emulator
 ([xterm.js](https://xtermjs.org/)), with colours, scrollback and search.
 
+![tcpdump running in a terminal, with the same output live in a browser window](docs/screenshot.png)
+
 ```sh
 journalctl -f | webpipe --open
 make 2>&1 | webpipe --tee --title build     # also keep it in the terminal
