@@ -53,8 +53,9 @@ def webpipe():
 
             def stop():
                 pipe.proc.kill()
-                with contextlib.suppress(BrokenPipeError):
-                    pipe.proc.communicate()
+                pipe.proc.wait()
+                for file in (pipe.proc.stdin, pipe.proc.stdout, pipe.proc.stderr):
+                    file.close()
             stack.callback(stop)
             return pipe
         yield start
