@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install ruff
+      - run: ruff check
+      - run: shellcheck scripts/*.sh
+      - name: Check that the vendored files match npm
+        run: |
+          scripts/vendor.sh
+          git diff --exit-code
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        websockets: ["websockets"]
+        include:
+          - python: "3.11"
+            websockets: "websockets==13.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e . pytest "$WEBSOCKETS"
+        env:
+          WEBSOCKETS: ${{ matrix.websockets }}
+      - run: pytest
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install build
+      - run: python -m build --wheel
+      - run: scripts/build-deb.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  packages:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:trixie
+            install: apt-get install -y ./dist/webpipe_*_all.deb curl
+          - image: ubuntu:26.04
+            install: apt-get install -y ./dist/webpipe_*_all.deb curl
+          - image: ubuntu:24.04
+            install: apt-get install -y pipx curl && PIPX_BIN_DIR=/usr/local/bin pipx install ./dist/webpipe-*.whl
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - run: apt-get update && ${{ matrix.install }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+      - run: scripts/smoke-test.sh webpipe

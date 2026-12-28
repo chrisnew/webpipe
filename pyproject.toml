@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "webpipe"
+dynamic = ["version"]
+description = "Show piped output live in the browser"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/webpipe/web/vendor/LICENSE"]
+authors = [{ name = "Christian R", email = "github@chrisnew.de" }]
+requires-python = ">=3.11"
+dependencies = ["websockets>=13"]
+classifiers = [
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Topic :: Terminals",
+    # The name belongs to another project on PyPI; this makes PyPI refuse uploads.
+    "Private :: Do Not Upload",
+]
+
+[project.scripts]
+webpipe = "webpipe.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/chrisnew/webpipe"
+Changelog = "https://github.com/chrisnew/webpipe/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff"]
+
+[tool.hatch.version]
+path = "src/webpipe/cli.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

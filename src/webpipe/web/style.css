@@ -1,0 +1,49 @@
+/* Catppuccin Latte / Mocha */
+:root {
+  --bg: #eff1f5; --bar: #e6e9ef; --line: #ccd0da; --fg: #4c4f69; --dim: #6c6f85;
+  --accent: #1e66f5; --ok: #40a02b; --warn: #df8e1d; --bad: #d20f39;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e2e; --bar: #181825; --line: #313244; --fg: #cdd6f4; --dim: #a6adc8;
+    --accent: #89b4fa; --ok: #a6e3a1; --warn: #f9e2af; --bad: #f38ba8;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--fg); font: 13px/1.4 system-ui, sans-serif;
+}
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 6px 12px; background: var(--bar); border-bottom: 1px solid var(--line);
+}
+h1 {
+  margin: 0; font-size: 14px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#status::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 50%; background: var(--warn);
+}
+#status[data-state=live]::before { background: var(--ok); }
+#status[data-state=ended]::before { background: var(--dim); }
+#status[data-state=disconnected]::before, #status[data-state=error]::before { background: var(--bad); }
+#size, #matches { color: var(--dim); font-variant-numeric: tabular-nums; }
+#search { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+#matches:not(:empty) { padding: 0 4px; }
+input, button, #save {
+  font: inherit; color: inherit; background: var(--bg); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px;
+}
+input { width: 180px; }
+button, #save { cursor: pointer; }
+button:hover, #save:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+main { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 6px 0 0 10px; }
+#terminal { height: 100%; }
+#follow {
+  position: absolute; right: 28px; bottom: 16px; z-index: 10; padding: 5px 12px;
+  background: var(--accent); color: var(--bg); border-color: transparent;
+}
