@@ -37,6 +37,7 @@ path = "src/webpipe/cli.py"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error"]
 
 [tool.ruff]
 line-length = 100

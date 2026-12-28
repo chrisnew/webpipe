@@ -39,7 +39,8 @@ class Webpipe:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
                 return response.status, response.headers, response.read()
         except urllib.error.HTTPError as e:
-            return e.code, e.headers, e.read()
+            with e:
+                return e.code, e.headers, e.read()
 
     def ws(self, query="", **kwargs):
         return connect(f"ws://{self.host}/ws{query}", open_timeout=TIMEOUT, **kwargs)
